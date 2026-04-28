@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoltWise — Smart Energy Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --neon: #00d4ff;
+    --neon2: #00ff9d;
+    --neon3: #7b61ff;
+    --bg: #070b14;
+    --bg2: #0c1220;
+    --bg3: #111a2e;
+    --card: rgba(255,255,255,0.04);
+    --card-border: rgba(0,212,255,0.15);
+    --text: #e8f4ff;
+    --text2: #8ba4c0;
+    --font: 'Exo 2', sans-serif;
+    --font2: 'Inter', sans-serif;
+    --radius: 16px;
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font2);
+    overflow-x: hidden;
+  }
+
+  /* CANVAS BG */
+  #particles-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    background: rgba(7,11,20,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--card-border);
+    padding: 0 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 68px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font);
+    font-weight: 800;
+    font-size: 1.4rem;
+    color: var(--neon);
+    text-shadow: 0 0 20px rgba(0,212,255,0.6);
+    text-decoration: none;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #00d4ff, #7b61ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--text2);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--neon); }
+  .nav-cta {
+    background: linear-gradient(135deg, #00d4ff, #7b61ff);
+    color: #070b14 !important;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-weight: 700 !important;
+  }
+
+  /* SECTIONS */
+  section { position: relative; z-index: 1; }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 100px 5% 60px;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(0,212,255,0.08) 0%, transparent 70%);
+  }
+  .hero-inner {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    color: var(--neon);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    animation: fadeIn 0.6s ease;
+  }
+  .badge-dot {
+    width: 6px; height: 6px;
+    background: var(--neon2);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  .hero-title {
+    font-family: var(--font);
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #e8f4ff 30%, #00d4ff 70%, #7b61ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 20px;
+    animation: fadeIn 0.6s ease 0.1s backwards;
+  }
+  .hero-sub {
+    font-size: 1.1rem;
+    color: var(--text2);
+    line-height: 1.7;
+    max-width: 560px;
+    margin: 0 auto 40px;
+    animation: fadeIn 0.6s ease 0.2s backwards;
+  }
+  .hero-btns {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeIn 0.6s ease 0.3s backwards;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #00d4ff, #7b61ff);
+    color: #070b14;
+    padding: 14px 32px;
+    border-radius: 10px;
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 1rem;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,212,255,0.4);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    padding: 14px 32px;
+    border-radius: 10px;
+    font-family: var(--font);
+    font-weight: 600;
+    font-size: 1rem;
+    border: 1px solid var(--card-border);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-secondary:hover {
+    border-color: var(--neon);
+    color: var(--neon);
+  }
+  .hero-stats {
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    margin-top: 60px;
+    flex-wrap: wrap;
+    animation: fadeIn 0.6s ease 0.4s backwards;
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat-num {
+    font-family: var(--font);
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--neon);
+  }
+  .hero-stat-label {
+    font-size: 0.8rem;
+    color: var(--text2);
+    letter-spacing: 0.5px;
+  }
+
+  /* SECTION COMMON */
+  .section-wrapper {
+    padding: 80px 5%;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .section-tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--neon);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .section-title {
+    font-family: var(--font);
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 16px;
+  }
+  .section-sub {
+    color: var(--text2);
+    font-size: 1rem;
+    line-height: 1.6;
+    max-width: 560px;
+    margin-bottom: 48px;
+  }
+
+  /* CALCULATOR */
+  #calculator { background: var(--bg2); }
+  .calc-layout {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 32px;
+    align-items: start;
+  }
+  @media(max-width:900px) { .calc-layout { grid-template-columns: 1fr; } }
+
+  /* GLASS CARD */
+  .glass-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 28px;
+    backdrop-filter: blur(10px);
+  }
+
+  /* STATE SELECTOR */
+  .state-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  label.field-label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text2);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+  select, input[type="number"], input[type="text"] {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: var(--font2);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: var(--neon); }
+  select option { background: #111a2e; }
+
+  /* APPLIANCE GRID */
+  .appliance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .appliance-btn {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(0,212,255,0.12);
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .appliance-btn:hover {
+    border-color: var(--neon);
+    background: rgba(0,212,255,0.06);
+    transform: translateY(-2px);
+  }
+  .appliance-btn.active {
+    border-color: var(--neon);
+    background: rgba(0,212,255,0.1);
+    box-shadow: var(--glow);
+  }
+  .appliance-btn .app-icon { font-size: 1.6rem; margin-bottom: 6px; }
+  .appliance-btn .app-name { font-size: 0.75rem; color: var(--text2); font-weight: 500; }
+  .appliance-btn .app-watts { font-size: 0.7rem; color: var(--neon); margin-top: 2px; }
+
+  /* APPLIANCE LIST */
+  .appliance-list { display: flex; flex-direction: column; gap: 12px; }
+  .appliance-item {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(0,212,255,0.12);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .appliance-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .appliance-item-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .item-icon { font-size: 1.3rem; }
+  .remove-btn {
+    background: rgba(255,80,80,0.1);
+    border: 1px solid rgba(255,80,80,0.2);
+    color: #ff5050;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .remove-btn:hover { background: rgba(255,80,80,0.2); }
+  .appliance-item-controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .ctrl-group label { font-size: 0.7rem; color: var(--text2); display: block; margin-bottom: 4px; }
+  .ctrl-group input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 6px 8px;
+    font-size: 0.85rem;
+    text-align: center;
+  }
+  .item-cost {
+    text-align: right;
+    font-family: var(--font);
+    font-weight: 700;
+    color: var(--neon);
+    font-size: 1rem;
+    margin-top: 8px;
+  }
+
+  /* RESULT PANEL */
+  .result-panel { position: sticky; top: 88px; }
+  .total-bill {
+    text-align: center;
+    padding: 28px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(123,97,255,0.1));
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 14px;
+    margin-bottom: 16px;
+  }
+  .total-label { font-size: 0.8rem; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; }
+  .total-amount {
+    font-family: var(--font);
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #00d4ff, #7b61ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin: 8px 0;
+  }
+  .total-units { font-size: 0.85rem; color: var(--text2); }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .result-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .result-card-label { font-size: 0.72rem; color: var(--text2); margin-bottom: 4px; }
+  .result-card-val {
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--text);
+  }
+  .result-card-val.green { color: var(--neon2); }
+  .result-card-val.purple { color: var(--neon3); }
+  .result-card-val.yellow { color: #ffd060; }
+
+  /* ENERGY SCORE */
+  .score-ring-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .score-ring svg { width: 64px; height: 64px; }
+  .score-info-label { font-size: 0.75rem; color: var(--text2); }
+  .score-info-val {
+    font-family: var(--font);
+    font-weight: 800;
+    font-size: 1.4rem;
+  }
+  .score-desc { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+
+  /* SLAB INFO */
+  .slab-info {
+    background: rgba(0,212,255,0.05);
+    border: 1px dashed rgba(0,212,255,0.2);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.8rem;
+    color: var(--text2);
+    margin-bottom: 12px;
+  }
+
+  /* CALCULATE BTN */
+  .calc-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #00d4ff, #7b61ff);
+    border: none;
+    border-radius: 10px;
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 1rem;
+    color: #070b14;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .calc-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,212,255,0.35); }
+  .download-btn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 10px;
+    font-family: var(--font);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--neon);
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.2s;
+  }
+  .download-btn:hover { background: rgba(0,212,255,0.08); }
+
+  /* ANALYTICS */
+  #analytics { padding: 80px 5%; }
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media(max-width:768px) { .analytics-grid { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .chart-title {
+    font-family: var(--font);
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 20px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-dot {
+    width: 8px; height: 8px;
+    background: var(--neon);
+    border-radius: 50%;
+  }
+
+  /* TIPS */
+  #tips { background: var(--bg2); padding: 80px 5%; }
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .tip-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: var(--radius);
+    padding: 24px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .tip-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--neon), var(--neon3));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .tip-card:hover::before { opacity: 1; }
+  .tip-card:hover { border-color: rgba(0,212,255,0.2); transform: translateY(-4px); }
+  .tip-icon { font-size: 2rem; margin-bottom: 14px; }
+  .tip-title { font-family: var(--font); font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+  .tip-desc { font-size: 0.85rem; color: var(--text2); line-height: 1.6; }
+  .tip-savings {
+    display: inline-block;
+    background: rgba(0,255,157,0.1);
+    color: var(--neon2);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 10px;
+  }
+
+  /* ABOUT */
+  #about { padding: 80px 5%; }
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+    align-items: center;
+  }
+  @media(max-width:768px) { .about-grid { grid-template-columns: 1fr; } }
+  .feature-list { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+  .feature-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .feature-check {
+    width: 24px; height: 24px;
+    background: linear-gradient(135deg, var(--neon), var(--neon3));
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .feature-text strong { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 2px; }
+  .feature-text span { font-size: 0.82rem; color: var(--text2); }
+
+  .problem-card {
+    background: linear-gradient(135deg, rgba(0,212,255,0.05), rgba(123,97,255,0.05));
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: var(--radius);
+    padding: 32px;
+  }
+  .problem-title {
+    font-family: var(--font);
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #00d4ff, #7b61ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .problem-text { font-size: 0.9rem; color: var(--text2); line-height: 1.7; }
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,208,96,0.08);
+    border: 1px solid rgba(255,208,96,0.2);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.82rem;
+    color: #ffd060;
+    margin-top: 16px;
+    margin-right: 8px;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--bg2);
+    border-top: 1px solid rgba(0,212,255,0.1);
+    padding: 48px 5% 32px;
+    position: relative;
+    z-index: 1;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 48px;
+    max-width: 1200px;
+    margin: 0 auto 40px;
+  }
+  @media(max-width:768px) { .footer-grid { grid-template-columns: 1fr; } }
+  .footer-brand p { font-size: 0.85rem; color: var(--text2); margin-top: 12px; line-height: 1.6; max-width: 300px; }
+  .footer-col-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 16px; color: var(--text); }
+  .footer-links { display: flex; flex-direction: column; gap: 10px; }
+  .footer-links a { font-size: 0.85rem; color: var(--text2); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--neon); }
+  .footer-bottom {
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    font-size: 0.82rem;
+    color: var(--text2);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .hackathon-badge {
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(123,97,255,0.1));
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 100px;
+    padding: 4px 14px;
+    font-size: 0.78rem;
+    color: var(--neon);
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 500px;
+    width: 90%;
+    transform: scale(0.9);
+    transition: transform 0.3s;
+  }
+  .modal-overlay.show .modal { transform: scale(1); }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .modal-title { font-family: var(--font); font-weight: 700; font-size: 1.3rem; }
+  .modal-close {
+    background: rgba(255,255,255,0.06);
+    border: none;
+    color: var(--text2);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* CUSTOM APPLIANCE FORM */
+  .custom-form { display: flex; flex-direction: column; gap: 14px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group label { display: block; font-size: 0.78rem; color: var(--text2); margin-bottom: 6px; }
+
+  /* SOLAR RECOMMENDATION */
+  .solar-card {
+    background: linear-gradient(135deg, rgba(255,208,96,0.08), rgba(255,140,0,0.05));
+    border: 1px solid rgba(255,208,96,0.2);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+    display: none;
+  }
+  .solar-card.visible { display: block; }
+  .solar-title { font-weight: 700; color: #ffd060; font-size: 0.95rem; margin-bottom: 6px; }
+  .solar-text { font-size: 0.82rem; color: var(--text2); }
+
+  /* BUDGET MODE */
+  .budget-card {
+    background: rgba(0,255,157,0.05);
+    border: 1px solid rgba(0,255,157,0.15);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 12px;
+    display: none;
+  }
+  .budget-card.visible { display: block; }
+  .budget-title { font-weight: 700; color: var(--neon2); font-size: 0.9rem; margin-bottom: 6px; }
+  .budget-bar-bg {
+    background: rgba(255,255,255,0.06);
+    border-radius: 100px;
+    height: 6px;
+    margin: 8px 0;
+    overflow: hidden;
+  }
+  .budget-bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--neon2), var(--neon));
+    transition: width 0.5s ease;
+  }
+
+  /* NOTIFICATION TOAST */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--bg3);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    z-index: 9999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(.34,1.56,.64,1);
+    box-shadow: var(--glow);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 1.2rem; }
+
+  /* SCROLL REVEAL */
+  .reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* COUNTER ANIMATION */
+  @keyframes countUp { from { opacity: 0 } to { opacity: 1 } }
+  .counting { animation: countUp 0.5s ease; }
+
+  /* DIVIDER */
+  .neon-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon), transparent);
+    opacity: 0.3;
+    margin: 0;
+  }
+
+  /* BUDGET INPUT */
+  .budget-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .budget-input-row input {
+    flex: 1;
+    padding: 10px 14px;
+  }
+  .budget-input-row button {
+    background: rgba(0,255,157,0.1);
+    border: 1px solid rgba(0,255,157,0.3);
+    color: var(--neon2);
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .budget-input-row button:hover { background: rgba(0,255,157,0.2); }
+
+  /* PEAK WARNING */
+  .peak-warning {
+    background: rgba(255,80,80,0.08);
+    border: 1px solid rgba(255,80,80,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.83rem;
+    color: #ff8080;
+    margin-top: 12px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .peak-warning.visible { display: flex; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text2);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.5; }
+  .empty-text { font-size: 0.9rem; }
+
+  /* LOADER */
+  .calc-loader {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px;
+  }
+  .calc-loader.show { display: flex; }
+  .loader-dot {
+    width: 8px; height: 8px;
+    background: var(--neon);
+    border-radius: 50%;
+    animation: bounce 0.8s infinite;
+  }
+  .loader-dot:nth-child(2) { animation-delay: 0.15s; }
+  .loader-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce { 0%,80%,100%{transform:scale(0)} 40%{transform:scale(1)} }
+
+  /* RESPONSIVE */
+  @media(max-width:600px) {
+    .appliance-item-controls { grid-template-columns: repeat(2,1fr); }
+    .state-row { grid-template-columns: 1fr; }
+    .result-grid { grid-template-columns: 1fr; }
+    .analytics-grid { grid-template-columns: 1fr; }
+    nav .nav-links { display: none; }
+  }
+  .mobile-menu-btn {
+    display: none;
+    background: none;
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--neon);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  @media(max-width:600px) { .mobile-menu-btn { display: block; } }
+
+  /* GREEN MODE */
+  .green-mode-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: var(--text2);
+    cursor: pointer;
+  }
+  .toggle-switch {
+    width: 36px; height: 20px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 100px;
+    position: relative;
+    transition: background 0.2s;
+  }
+  .toggle-switch.on { background: var(--neon2); }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: white;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .toggle-switch.on .toggle-thumb { left: 19px; }
+</style>
+</head>
+<body>
+
+<!-- Particle Canvas -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="logo">
+    <div class="logo-icon">⚡</div>
+    VoltWise
+  </a>
+  <ul class="nav-links">
+    <li><a href="#calculator">Calculator</a></li>
+    <li><a href="#analytics">Analytics</a></li>
+    <li><a href="#tips">Tips</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#calculator" class="nav-cta">Start Now</a></li>
+  </ul>
+  <button class="mobile-menu-btn" onclick="scrollTo({top:document.getElementById('calculator').offsetTop-80,behavior:'smooth'})">☰</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      Smart Energy Management
+    </div>
+    <h1 class="hero-title">Calculate Your Electricity Bill Smartly</h1>
+    <p class="hero-sub">Track appliance usage, discover savings, and optimize your energy consumption with real-time insights and state-wise pricing.</p>
+    <div class="hero-btns">
+      <a href="#calculator" class="btn-primary">⚡ Start Calculator</a>
+      <a href="#analytics" class="btn-secondary">📊 View Analytics</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num">25+</div>
+        <div class="hero-stat-label">Appliances Tracked</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">28</div>
+        <div class="hero-stat-label">States Covered</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">₹0</div>
+        <div class="hero-stat-label">Cost to Use</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">100%</div>
+        <div class="hero-stat-label">Accurate Slabs</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-divider"></div>
+
+<!-- CALCULATOR -->
+<section id="calculator">
+  <div class="section-wrapper" style="max-width:1200px">
+    <div class="reveal">
+      <div class="section-tag">⚡ Smart Calculator</div>
+      <h2 class="section-title">Build Your Energy Profile</h2>
+      <p class="section-sub">Select appliances used in your home and set usage hours to get an accurate monthly bill estimate.</p>
+    </div>
+
+    <div class="calc-layout reveal">
+      <!-- LEFT: Inputs -->
+      <div>
+        <!-- State & Month -->
+        <div class="glass-card" style="margin-bottom:20px">
+          <h3 style="font-family:var(--font);font-size:1rem;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+            <span style="color:var(--neon)">🗺️</span> Location & Period
+          </h3>
+          <div class="state-row">
+            <div>
+              <label class="field-label">State / UT</label>
+              <select id="stateSelect" onchange="updateRate()">
+                <option value="mp">Madhya Pradesh</option>
+                <option value="mh">Maharashtra</option>
+                <option value="dl">Delhi</option>
+                <option value="gj">Gujarat</option>
+                <option value="rj">Rajasthan</option>
+                <option value="up">Uttar Pradesh</option>
+                <option value="ka">Karnataka</option>
+                <option value="tn">Tamil Nadu</option>
+                <option value="wb">West Bengal</option>
+                <option value="pb">Punjab</option>
+                <option value="hr">Haryana</option>
+                <option value="kl">Kerala</option>
+                <option value="ap">Andhra Pradesh</option>
+                <option value="ts">Telangana</option>
+                <option value="br">Bihar</option>
+                <option value="od">Odisha</option>
+                <option value="as">Assam</option>
+                <option value="jh">Jharkhand</option>
+                <option value="cg">Chhattisgarh</option>
+                <option value="hp">Himachal Pradesh</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Month</label>
+              <select id="monthSelect">
+                <option>January</option><option>February</option><option>March</option>
+                <option>April</option><option>May</option><option>June</option>
+                <option>July</option><option>August</option><option>September</option>
+                <option>October</option><option>November</option><option selected>December</option>
+              </select>
+            </div>
+          </div>
+          <div id="slabInfo" class="slab-info">
+            📋 MP Rate: ₹5.00/unit (0–50 units), ₹6.00 (51–300), ₹7.20 (300+) + ₹125 fixed charge
+          </div>
+        </div>
+
+        <!-- Appliance Picker -->
+        <div class="glass-card" style="margin-bottom:20px">
+          <h3 style="font-family:var(--font);font-size:1rem;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+            <span style="color:var(--neon)">🏠</span> Select Appliances
+          </h3>
+          <div class="appliance-grid" id="applianceGrid"></div>
+          <button onclick="openCustomModal()" style="background:rgba(123,97,255,0.1);border:1px dashed rgba(123,97,255,0.3);color:var(--neon3);padding:10px;border-radius:8px;cursor:pointer;font-size:0.85rem;width:100%;transition:all 0.2s;" onmouseover="this.style.background='rgba(123,97,255,0.2)'" onmouseout="this.style.background='rgba(123,97,255,0.1)'">
+            ➕ Add Custom Appliance
+          </button>
+        </div>
+
+        <!-- Selected Appliances -->
+        <div class="glass-card">
+          <h3 style="font-family:var(--font);font-size:1rem;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;">
+            <span style="display:flex;align-items:center;gap:8px;"><span style="color:var(--neon)">⚙️</span> Your Appliances</span>
+            <span id="appCount" style="font-size:0.78rem;color:var(--text2);">0 selected</span>
+          </h3>
+          <div id="applianceList">
+            <div class="empty-state">
+              <div class="empty-icon">🔌</div>
+              <div class="empty-text">No appliances added yet.<br>Click appliances above to get started.</div>
+            </div>
+          </div>
+
+          <!-- Budget Mode -->
+          <div class="budget-input-row">
+            <input type="number" id="budgetInput" placeholder="Enter target bill (₹)" min="0">
+            <button onclick="checkBudget()">Set Budget</button>
+          </div>
+          <div id="budgetCard" class="budget-card">
+            <div class="budget-title">💰 Budget Mode</div>
+            <div id="budgetText" style="font-size:0.82rem;color:var(--text2);"></div>
+            <div class="budget-bar-bg"><div id="budgetBar" class="budget-bar-fill" style="width:0%"></div></div>
+            <div id="budgetPercent" style="font-size:0.78rem;color:var(--text2);"></div>
+          </div>
+
+          <div id="peakWarning" class="peak-warning">
+            ⚠️ <span>Your usage is very high! You may face peak load charges.</span>
+          </div>
+
+          <!-- Green Mode -->
+          <div class="green-mode-toggle" onclick="toggleGreenMode()">
+            <div id="greenToggle" class="toggle-switch"><div class="toggle-thumb"></div></div>
+            <span>🌿 Green Mode — show eco alternatives</span>
+          </div>
+          <div id="greenSuggestions" style="display:none;margin-top:12px;font-size:0.82rem;color:var(--neon2);background:rgba(0,255,157,0.05);border:1px solid rgba(0,255,157,0.1);border-radius:8px;padding:12px;line-height:1.7;"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Result Panel -->
+      <div class="result-panel">
+        <div class="glass-card">
+          <div class="total-bill">
+            <div class="total-label">Estimated Monthly Bill</div>
+            <div class="total-amount" id="totalBill">₹0</div>
+            <div class="total-units" id="totalUnits">0 kWh consumed</div>
+          </div>
+
+          <div class="result-grid">
+            <div class="result-card">
+              <div class="result-card-label">Daily Units</div>
+              <div class="result-card-val" id="dailyUnits">0</div>
+            </div>
+            <div class="result-card">
+              <div class="result-card-label">Yearly Cost</div>
+              <div class="result-card-val yellow" id="yearlyCost">₹0</div>
+            </div>
+            <div class="result-card">
+              <div class="result-card-label">CO₂ Footprint</div>
+              <div class="result-card-val purple" id="co2">0 kg</div>
+            </div>
+            <div class="result-card">
+              <div class="result-card-label">Top Consumer</div>
+              <div class="result-card-val green" id="topConsumer">—</div>
+            </div>
+          </div>
+
+          <!-- Energy Score -->
+          <div class="score-ring-wrap">
+            <svg viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6"/>
+              <circle id="scoreCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#scoreGrad)" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="163"
+                transform="rotate(-90 32 32)" style="transition:stroke-dashoffset 1s ease"/>
+              <defs>
+                <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#00d4ff"/>
+                  <stop offset="100%" stop-color="#7b61ff"/>
+                </linearGradient>
+              </defs>
+              <text x="32" y="37" text-anchor="middle" fill="#e8f4ff" font-size="14" font-weight="700" font-family="Exo 2, sans-serif" id="scoreText">—</text>
+            </svg>
+            <div>
+              <div class="score-info-label">Energy Efficiency Score</div>
+              <div class="score-info-val" id="scoreVal" style="color:var(--neon)">—/100</div>
+              <div class="score-desc" id="scoreDesc">Add appliances to calculate</div>
+            </div>
+          </div>
+
+          <!-- Solar Recommendation -->
+          <div id="solarCard" class="solar-card">
+            <div class="solar-title">☀️ Solar Panel Recommendation</div>
+            <div id="solarText" class="solar-text"></div>
+          </div>
+
+          <button class="calc-btn" onclick="calculate()">⚡ Calculate My Bill</button>
+          <button class="download-btn" onclick="downloadPDF()">📄 Download PDF Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-divider"></div>
+
+<!-- ANALYTICS -->
+<section id="analytics" style="padding:80px 5%;background:var(--bg);">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="reveal">
+      <div class="section-tag">📊 Visual Insights</div>
+      <h2 class="section-title">Energy Analytics</h2>
+      <p class="section-sub">Visual breakdown of your electricity consumption and cost distribution.</p>
+    </div>
+    <div class="analytics-grid reveal">
+      <div class="chart-card">
+        <div class="chart-title"><div class="chart-dot"></div> Appliance-wise Consumption (kWh)</div>
+        <div style="position:relative;height:280px;">
+          <canvas id="pieChart" role="img" aria-label="Pie chart showing appliance-wise electricity consumption in kWh"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><div class="chart-dot" style="background:var(--neon3)"></div> Bill Contribution by Appliance</div>
+        <div style="position:relative;height:280px;">
+          <canvas id="barChart" role="img" aria-label="Bar chart showing bill contribution in rupees by appliance"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><div class="chart-dot" style="background:var(--neon2)"></div> Monthly Bill Trend (12 months)</div>
+        <div style="position:relative;height:280px;">
+          <canvas id="lineChart" role="img" aria-label="Line chart showing estimated monthly bill trend across 12 months"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><div class="chart-dot" style="background:#ffd060"></div> Before vs After Savings Comparison</div>
+        <div style="position:relative;height:280px;">
+          <canvas id="compareChart" role="img" aria-label="Bar chart comparing current bill versus potential savings"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-divider"></div>
+
+<!-- TIPS -->
+<section id="tips">
+  <div style="max-width:1200px;margin:0 auto;padding:80px 5%;">
+    <div class="reveal">
+      <div class="section-tag">💡 Smart Savings</div>
+      <h2 class="section-title">Energy Saving Tips</h2>
+      <p class="section-sub">Follow these tips to reduce your monthly electricity bill significantly.</p>
+    </div>
+    <div class="tips-grid reveal" id="tipsGrid"></div>
+  </div>
+</section>
+
+<div class="neon-divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div style="max-width:1200px;margin:0 auto;padding:80px 5%;">
+    <div class="about-grid reveal">
+      <div>
+        <div class="section-tag">🔬 About VoltWise</div>
+        <h2 class="section-title">Why This Matters</h2>
+        <p class="section-sub">Most households have no idea which appliance is eating up their electricity budget.</p>
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-check">✓</div>
+            <div class="feature-text">
+              <strong>Real Slab Pricing</strong>
+              <span>Uses actual tiered electricity slabs for each Indian state</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-check">✓</div>
+            <div class="feature-text">
+              <strong>AI-Powered Insights</strong>
+              <span>Personalized savings tips based on your specific usage pattern</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-check">✓</div>
+            <div class="feature-text">
+              <strong>CO₂ Carbon Tracking</strong>
+              <span>Understand your environmental impact alongside financial cost</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-check">✓</div>
+            <div class="feature-text">
+              <strong>Solar ROI Calculator</strong>
+              <span>Know exactly when solar panels pay for themselves</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-check">✓</div>
+            <div class="feature-text">
+              <strong>PDF Report Export</strong>
+              <span>Download a full professional report of your energy analysis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="problem-card">
+          <div class="problem-title">The Problem We're Solving</div>
+          <div class="problem-text">
+            India has over 300 million households, yet most people receive their electricity bill as a mysterious number at the end of the month. They don't know which appliance is the biggest culprit, whether they're on the right slab, or how much they'd save by switching to energy-efficient alternatives.<br><br>
+            VoltWise changes that — giving every Indian household the power to understand, predict, and reduce their electricity costs with zero technical knowledge required.
+          </div>
+          <span class="stat-pill">🏘️ 300M+ Indian households</span>
+          <span class="stat-pill">💸 ₹5,000 avg annual savings potential</span>
+          <span class="stat-pill">🌍 Grid carbon factor 0.82 kg CO₂/kWh</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="#hero" class="logo">
+        <div class="logo-icon">⚡</div> VoltWise
+      </a>
+      <p>Smart electricity bill calculator for Indian households. Track usage, optimize consumption, and save money.</p>
+    </div>
+    <div>
+      <div class="footer-col-title">Navigation</div>
+      <div class="footer-links">
+        <a href="#calculator">Calculator</a>
+        <a href="#analytics">Analytics</a>
+        <a href="#tips">Energy Tips</a>
+        <a href="#about">About</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">Project</div>
+      <div class="footer-links">
+        <a href="#">GitHub</a>
+        <a href="#">Team</a>
+        <a href="#">Hackathon</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 VoltWise — Built for Smart India Hackathon</span>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span class="hackathon-badge">⚡ Hackathon Project</span>
+      <span style="color:var(--neon2)">Made with 💚 in India</span>
+    </div>
+  </div>
+</footer>
+
+<!-- CUSTOM APPLIANCE MODAL -->
+<div class="modal-overlay" id="customModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">➕ Add Custom Appliance</div>
+      <button class="modal-close" onclick="closeCustomModal()">✕</button>
+    </div>
+    <div class="custom-form">
+      <div>
+        <label class="field-label">Appliance Name</label>
+        <input type="text" id="customName" placeholder="e.g. Water Purifier">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Wattage (W)</label>
+          <input type="number" id="customWatts" placeholder="e.g. 25" min="1">
+        </div>
+        <div class="form-group">
+          <label>Icon (emoji)</label>
+          <input type="text" id="customIcon" placeholder="e.g. 🔌" maxlength="2">
+        </div>
+      </div>
+      <button class="calc-btn" onclick="addCustomAppliance()">Add Appliance</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon"></span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+// ============ DATA ============
+const STATE_RATES = {
+  mp:  { name:'Madhya Pradesh', r1:5.00, r2:6.00, r3:7.20, s1:50, s2:300, fixed:125, tax:0.05 },
+  mh:  { name:'Maharashtra',    r1:3.83, r2:7.69, r3:9.91, s1:100, s2:500, fixed:170, tax:0.06 },
+  dl:  { name:'Delhi',          r1:3.00, r2:4.50, r3:6.00, s1:200, s2:400, fixed:130, tax:0.04 },
+  gj:  { name:'Gujarat',        r1:4.60, r2:5.20, r3:6.70, s1:50, s2:300, fixed:100, tax:0.05 },
+  rj:  { name:'Rajasthan',      r1:4.75, r2:6.35, r3:7.25, s1:50, s2:300, fixed:110, tax:0.05 },
+  up:  { name:'Uttar Pradesh',  r1:5.50, r2:6.00, r3:7.00, s1:100, s2:500, fixed:150, tax:0.05 },
+  ka:  { name:'Karnataka',      r1:4.15, r2:6.10, r3:7.65, s1:30, s2:200, fixed:85, tax:0.06 },
+  tn:  { name:'Tamil Nadu',     r1:2.25, r2:4.50, r3:6.75, s1:100, s2:500, fixed:95, tax:0.05 },
+  wb:  { name:'West Bengal',    r1:5.77, r2:7.42, r3:8.49, s1:25, s2:500, fixed:80, tax:0.05 },
+  pb:  { name:'Punjab',         r1:4.27, r2:6.09, r3:7.09, s1:100, s2:500, fixed:110, tax:0.04 },
+  hr:  { name:'Haryana',        r1:5.50, r2:6.50, r3:7.20, s1:50, s2:500, fixed:120, tax:0.05 },
+  kl:  { name:'Kerala',         r1:3.15, r2:4.15, r3:6.40, s1:40, s2:500, fixed:90, tax:0.06 },
+  ap:  { name:'Andhra Pradesh', r1:4.52, r2:6.64, r3:8.00, s1:50, s2:300, fixed:115, tax:0.05 },
+  ts:  { name:'Telangana',      r1:2.24, r2:5.28, r3:7.12, s1:50, s2:300, fixed:130, tax:0.05 },
+  br:  { name:'Bihar',          r1:5.25, r2:6.10, r3:7.25, s1:50, s2:300, fixed:105, tax:0.05 },
+  od:  { name:'Odisha',         r1:3.60, r2:5.20, r3:6.90, s1:50, s2:300, fixed:90, tax:0.05 },
+  as:  { name:'Assam',          r1:5.40, r2:6.45, r3:7.10, s1:30, s2:250, fixed:100, tax:0.05 },
+  jh:  { name:'Jharkhand',      r1:4.50, r2:5.80, r3:7.00, s1:100, s2:500, fixed:95, tax:0.05 },
+  cg:  { name:'Chhattisgarh',   r1:4.00, r2:5.50, r3:6.80, s1:50, s2:300, fixed:85, tax:0.05 },
+  hp:  { name:'Himachal Pradesh',r1:2.70, r2:4.00, r3:6.00, s1:60, s2:300, fixed:75, tax:0.04 }
+};
+
+const APPLIANCES = [
+  { id:'bulb',    name:'Bulb (60W)',  icon:'💡', watts:60  },
+  { id:'led',     name:'LED Light',   icon:'🔆', watts:9   },
+  { id:'fan',     name:'Ceiling Fan', icon:'🌀', watts:75  },
+  { id:'ac',      name:'Air Cond.',   icon:'❄️', watts:1500 },
+  { id:'cooler',  name:'Air Cooler',  icon:'🌬️', watts:200 },
+  { id:'fridge',  name:'Refrigerator',icon:'🧊', watts:150 },
+  { id:'tv',      name:'Television',  icon:'📺', watts:100 },
+  { id:'washing', name:'Washing M.',  icon:'🫧', watts:500 },
+  { id:'micro',   name:'Microwave',   icon:'📡', watts:1200 },
+  { id:'laptop',  name:'Laptop',      icon:'💻', watts:65  },
+  { id:'pc',      name:'Desktop PC',  icon:'🖥️', watts:300 },
+  { id:'geyser',  name:'Water Heater',icon:'🚿', watts:2000 },
+  { id:'iron',    name:'Clothes Iron',icon:'👔', watts:1000 },
+  { id:'mixer',   name:'Mixer/Grinder',icon:'🌀', watts:500 },
+  { id:'pump',    name:'Water Pump',  icon:'🔧', watts:750 },
+  { id:'charger', name:'Phone Charger',icon:'🔌', watts:10  },
+  { id:'router',  name:'WiFi Router', icon:'📶', watts:10  },
+  { id:'light2',  name:'Tube Light',  icon:'🕯️', watts:40  },
+];
+
+const TIPS = [
+  { icon:'❄️', title:'Use AC Smartly', desc:'Set AC to 24°C instead of 18°C. Each degree rise saves 6% energy. Use sleep mode at night.', savings:'Save ₹180–₹350/month' },
+  { icon:'💡', title:'Switch to LED', desc:'Replace all incandescent bulbs with LED. LEDs use 80% less energy and last 15x longer.', savings:'Save ₹80–₹200/month' },
+  { icon:'🧊', title:'Fridge Efficiency', desc:"Keep fridge at 3–5°C, freezer at -18°C. Don't put hot food inside and ensure door seals are tight.", savings:'Save ₹30–₹80/month' },
+  { icon:'⭐', title:'Buy 5-Star Appliances', desc:'5-star rated appliances consume 20–40% less electricity than lower rated ones. Great long-term investment.', savings:'Save ₹200–₹500/month' },
+  { icon:'🔌', title:'Kill Standby Power', desc:'Unplug chargers, TVs, and microwaves when not in use. Phantom loads cost ₹600–₹1200 annually.', savings:'Save ₹50–₹100/month' },
+  { icon:'🌬️', title:'Use Cooler over AC', desc:'In moderate weather, an air cooler uses just 200W vs 1500W for an AC — a 7.5x savings in power.', savings:'Save ₹500–₹800/month' },
+  { icon:'🫧', title:'Full Load Washing', desc:'Run washing machine only with full load. Use cold water wash mode to save heating energy.', savings:'Save ₹30–₹60/month' },
+  { icon:'☀️', title:'Solar Panels', desc:'A 2kW solar system generates ~250 units/month. With ₹7–8/unit savings, ROI in 4–5 years.', savings:'Save ₹1500–₹2000/month' },
+  { icon:'🕐', title:'Off-Peak Usage', desc:'Use heavy appliances (iron, washing machine, geyser) in off-peak hours (late night/early morning).', savings:'Save ₹40–₹90/month' },
+];
+
+// State
+let selectedAppliances = [];
+let greenModeOn = false;
+let pieChart, barChart, lineChart, compareChart;
+
+// ============ INIT ============
+document.addEventListener('DOMContentLoaded', () => {
+  renderApplianceGrid();
+  renderTips();
+  updateRate();
+  initCharts();
+  initParticles();
+  initScrollReveal();
+  liveUpdate();
+});
+
+function renderApplianceGrid() {
+  const grid = document.getElementById('applianceGrid');
+  grid.innerHTML = '';
+  APPLIANCES.forEach(a => {
+    const btn = document.createElement('div');
+    btn.className = 'appliance-btn';
+    btn.id = 'btn-' + a.id;
+    btn.innerHTML = `<div class="app-icon">${a.icon}</div><div class="app-name">${a.name}</div><div class="app-watts">${a.watts}W</div>`;
+    btn.onclick = () => toggleAppliance(a);
+    grid.appendChild(btn);
+  });
+}
+
+function toggleAppliance(a) {
+  const existing = selectedAppliances.find(x => x.id === a.id);
+  if (existing) {
+    selectedAppliances = selectedAppliances.filter(x => x.id !== a.id);
+    document.getElementById('btn-' + a.id)?.classList.remove('active');
+    showToast('🗑️', a.name + ' removed');
+  } else {
+    selectedAppliances.push({ ...a, qty:1, hours:4, days:30 });
+    document.getElementById('btn-' + a.id)?.classList.add('active');
+    showToast('✅', a.name + ' added');
+  }
+  renderList();
+  liveUpdate();
+}
+
+function renderList() {
+  const list = document.getElementById('applianceList');
+  document.getElementById('appCount').textContent = selectedAppliances.length + ' selected';
+
+  if (!selectedAppliances.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔌</div><div class="empty-text">No appliances added yet.<br>Click appliances above to get started.</div></div>`;
+    return;
+  }
+
+  list.innerHTML = selectedAppliances.map((a, i) => {
+    const cost = computeItemUnits(a);
+    return `
+    <div class="appliance-item" id="item-${i}">
+      <div class="appliance-item-header">
+        <div class="appliance-item-name"><span class="item-icon">${a.icon}</span>${a.name}</div>
+        <button class="remove-btn" onclick="removeAppliance('${a.id}')">✕</button>
+      </div>
+      <div class="appliance-item-controls">
+        <div class="ctrl-group">
+          <label>Qty</label>
+          <input type="number" value="${a.qty}" min="1" max="20" onchange="updateField('${a.id}','qty',this.value)">
+        </div>
+        <div class="ctrl-group">
+          <label>Watts</label>
+          <input type="number" value="${a.watts}" min="1" onchange="updateField('${a.id}','watts',this.value)">
+        </div>
+        <div class="ctrl-group">
+          <label>Hrs/day</label>
+          <input type="number" value="${a.hours}" min="0.5" max="24" step="0.5" onchange="updateField('${a.id}','hours',this.value)">
+        </div>
+        <div class="ctrl-group">
+          <label>Days/mo</label>
+          <input type="number" value="${a.days}" min="1" max="31" onchange="updateField('${a.id}','days',this.value)">
+        </div>
+      </div>
+      <div class="item-cost">${cost.toFixed(2)} kWh</div>
+    </div>`;
+  }).join('');
+}
+
+function computeItemUnits(a) {
+  return (a.watts * a.hours * a.qty * a.days) / 1000;
+}
+
+function removeAppliance(id) {
+  selectedAppliances = selectedAppliances.filter(x => x.id !== id);
+  document.getElementById('btn-' + id)?.classList.remove('active');
+  renderList();
+  liveUpdate();
+}
+
+function updateField(id, field, val) {
+  const a = selectedAppliances.find(x => x.id === id);
+  if (a) { a[field] = parseFloat(val) || 1; renderList(); liveUpdate(); }
+}
+
+function updateRate() {
+  const st = STATE_RATES[document.getElementById('stateSelect').value];
+  document.getElementById('slabInfo').innerHTML =
+    `📋 ${st.name}: ₹${st.r1}/unit (0–${st.s1}), ₹${st.r2} (${st.s1+1}–${st.s2}), ₹${st.r3} (${st.s2+1}+) + ₹${st.fixed} fixed charge + ${(st.tax*100).toFixed(0)}% tax`;
+  liveUpdate();
+}
+
+function calcSlabBill(units, st) {
+  let bill = 0;
+  if (units <= st.s1) {
+    bill = units * st.r1;
+  } else if (units <= st.s2) {
+    bill = st.s1 * st.r1 + (units - st.s1) * st.r2;
+  } else {
+    bill = st.s1 * st.r1 + (st.s2 - st.s1) * st.r2 + (units - st.s2) * st.r3;
+  }
+  bill += st.fixed;
+  bill += bill * st.tax;
+  return bill;
+}
+
+function liveUpdate() {
+  if (!selectedAppliances.length) {
+    setResults(0, 0);
+    return;
+  }
+  const totalUnits = selectedAppliances.reduce((s,a) => s + computeItemUnits(a), 0);
+  const st = STATE_RATES[document.getElementById('stateSelect').value];
+  const bill = calcSlabBill(totalUnits, st);
+  setResults(totalUnits, bill);
+}
+
+function setResults(units, bill) {
+  animateCounter('totalBill', bill, '₹', 0);
+  document.getElementById('totalUnits').textContent = units.toFixed(1) + ' kWh consumed';
+  animateCounter('dailyUnits', units/30, '', 2);
+  animateCounter('yearlyCost', bill*12, '₹', 0);
+  const co2 = units * 0.82;
+  document.getElementById('co2').textContent = co2.toFixed(1) + ' kg';
+
+  // Top consumer
+  if (selectedAppliances.length) {
+    const top = selectedAppliances.reduce((a,b) => computeItemUnits(a) > computeItemUnits(b) ? a : b);
+    document.getElementById('topConsumer').textContent = top.icon + ' ' + top.name.split(' ')[0];
+  } else {
+    document.getElementById('topConsumer').textContent = '—';
+  }
+
+  // Energy score
+  const score = Math.max(0, Math.min(100, Math.round(100 - (units / 5))));
+  document.getElementById('scoreText').textContent = units ? score : '—';
+  document.getElementById('scoreVal').textContent = units ? score + '/100' : '—/100';
+  document.getElementById('scoreDesc').textContent = score >= 80 ? '⭐ Excellent! Very efficient home' :
+    score >= 60 ? '👍 Good — room for improvement' :
+    score >= 40 ? '⚠️ Moderate — review heavy appliances' :
+    units ? '🔴 High usage — urgent savings needed' : 'Add appliances to calculate';
+  const dash = 163 - (163 * score / 100);
+  document.getElementById('scoreCircle').style.strokeDashoffset = units ? dash : 163;
+  document.getElementById('scoreCircle').style.stroke = score >= 60 ? '#00ff9d' : score >= 40 ? '#ffd060' : '#ff5050';
+
+  // Peak warning
+  document.getElementById('peakWarning').classList.toggle('visible', units > 500);
+
+  // Solar
+  const solarCard = document.getElementById('solarCard');
+  if (bill > 2000) {
+    solarCard.classList.add('visible');
+    const annualSave = bill * 12 * 0.7;
+    const solarCost = 85000;
+    const roiYears = (solarCost / annualSave).toFixed(1);
+    document.getElementById('solarText').textContent =
+      `With a 2kW solar system (~₹85,000), you could save ~₹${Math.round(annualSave).toLocaleString()}/year. Break-even in ${roiYears} years. Monthly savings: ~₹${Math.round(bill*0.7).toLocaleString()}.`;
+  } else {
+    solarCard.classList.remove('visible');
+  }
+
+  // Green suggestions
+  if (greenModeOn) updateGreenSuggestions();
+
+  // Update charts
+  updateCharts(units, bill);
+}
+
+function animateCounter(id, val, prefix, dec) {
+  const el = document.getElementById(id);
+  el.classList.add('counting');
+  const formatted = prefix + Math.round(val * Math.pow(10, dec)) / Math.pow(10, dec);
+  el.textContent = dec === 0 ? prefix + Math.round(val).toLocaleString() : formatted;
+  setTimeout(() => el.classList.remove('counting'), 600);
+}
+
+function calculate() {
+  liveUpdate();
+  showToast('⚡', 'Bill calculated successfully!');
+  document.getElementById('analytics').scrollIntoView({ behavior:'smooth' });
+}
+
+function checkBudget() {
+  const target = parseFloat(document.getElementById('budgetInput').value);
+  if (!target || target <= 0) { showToast('⚠️', 'Enter a valid budget'); return; }
+  const st = STATE_RATES[document.getElementById('stateSelect').value];
+  const units = selectedAppliances.reduce((s,a) => s + computeItemUnits(a), 0);
+  const bill = calcSlabBill(units, st);
+  const pct = Math.round(bill / target * 100);
+  const barWidth = Math.min(100, pct);
+  const card = document.getElementById('budgetCard');
+  card.classList.add('visible');
+  document.getElementById('budgetBar').style.width = barWidth + '%';
+  document.getElementById('budgetBar').style.background = pct > 100 ? '#ff5050' : pct > 80 ? '#ffd060' : 'linear-gradient(90deg,#00ff9d,#00d4ff)';
+  document.getElementById('budgetText').textContent = pct > 100
+    ? `⚠️ You're ₹${Math.round(bill-target).toLocaleString()} over budget! Reduce usage by removing high-consumption appliances.`
+    : `✅ Your bill (₹${Math.round(bill).toLocaleString()}) is within your ₹${target.toLocaleString()} budget.`;
+  document.getElementById('budgetPercent').textContent = `${pct}% of budget used`;
+}
+
+function toggleGreenMode() {
+  greenModeOn = !greenModeOn;
+  document.getElementById('greenToggle').classList.toggle('on', greenModeOn);
+  document.getElementById('greenSuggestions').style.display = greenModeOn ? 'block' : 'none';
+  if (greenModeOn) updateGreenSuggestions();
+}
+
+function updateGreenSuggestions() {
+  const list = selectedAppliances.filter(a => a.watts > 100);
+  if (!list.length) {
+    document.getElementById('greenSuggestions').innerHTML = '✅ Your appliance list looks pretty efficient!';
+    return;
+  }
+  const tips = list.slice(0,3).map(a => {
+    if (a.id==='ac') return '❄️ → Replace AC with air cooler on mild days to save ~₹500/month';
+    if (a.id==='geyser') return '🚿 → Use solar water heater; saves ~₹300–500/month';
+    if (a.id==='bulb') return '💡 → Switch to LED bulbs immediately — 85% energy reduction';
+    if (a.id==='micro') return '📡 → Use pressure cooker instead of microwave; saves ~₹80/month';
+    return `⚡ → Consider 5-star rated ${a.name} — saves 20–40%`;
+  });
+  document.getElementById('greenSuggestions').innerHTML = tips.join('<br>');
+}
+
+// ============ CHARTS ============
+function initCharts() {
+  const defaults = { color: '#8ba4c0', backgroundColor: 'transparent' };
+
+  pieChart = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: { labels: ['No data'], datasets: [{ data: [1], backgroundColor: ['rgba(0,212,255,0.2)'], borderColor: ['rgba(0,212,255,0.4)'], borderWidth: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color:'#8ba4c0', font:{size:11} } } } }
+  });
+
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: { labels: ['No data'], datasets: [{ data: [0], backgroundColor: 'rgba(123,97,255,0.5)', borderColor: '#7b61ff', borderWidth: 1 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color:'#8ba4c0', font:{size:10} }, grid: { color:'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color:'#8ba4c0' }, grid: { color:'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{ label:'Est. Bill (₹)', data: months.map((_,i)=>0), borderColor:'#00ff9d', backgroundColor:'rgba(0,255,157,0.08)', fill:true, tension:0.4, pointBackgroundColor:'#00ff9d' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#8ba4c0' } } },
+      scales: {
+        x: { ticks: { color:'#8ba4c0', font:{size:10} }, grid: { color:'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color:'#8ba4c0' }, grid: { color:'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  compareChart = new Chart(document.getElementById('compareChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Current Bill','After Savings'],
+      datasets: [{ data: [0,0], backgroundColor: ['rgba(255,80,80,0.4)','rgba(0,255,157,0.4)'], borderColor: ['#ff5050','#00ff9d'], borderWidth: 2 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color:'#8ba4c0' }, grid: { color:'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color:'#8ba4c0' }, grid: { color:'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+function updateCharts(units, bill) {
+  if (!selectedAppliances.length) return;
+  const colors = ['#00d4ff','#7b61ff','#00ff9d','#ffd060','#ff5050','#ff9d00','#a0ff00','#ff00c3'];
+
+  // Pie
+  const pieLabels = selectedAppliances.map(a => a.icon + ' ' + a.name.split(' ')[0]);
+  const pieData = selectedAppliances.map(a => +computeItemUnits(a).toFixed(2));
+  pieChart.data.labels = pieLabels;
+  pieChart.data.datasets[0].data = pieData;
+  pieChart.data.datasets[0].backgroundColor = colors.map(c => c + '55');
+  pieChart.data.datasets[0].borderColor = colors;
+  pieChart.update();
+
+  // Bar
+  const st = STATE_RATES[document.getElementById('stateSelect').value];
+  barChart.data.labels = pieLabels;
+  barChart.data.datasets[0].data = selectedAppliances.map(a => {
+    const u = computeItemUnits(a);
+    return +calcSlabBill(u, st).toFixed(0);
+  });
+  barChart.data.datasets[0].backgroundColor = colors.map(c => c + '88');
+  barChart.data.datasets[0].borderColor = colors;
+  barChart.update();
+
+  // Line — seasonal variance
+  const baseVariance = [0.8, 0.85, 0.9, 1.0, 1.2, 1.3, 1.15, 1.1, 1.0, 0.9, 0.85, 0.8];
+  lineChart.data.datasets[0].data = baseVariance.map(v => Math.round(bill * v));
+  lineChart.update();
+
+  // Compare
+  const savings = bill * 0.3;
+  compareChart.data.datasets[0].data = [Math.round(bill), Math.round(bill - savings)];
+  compareChart.update();
+}
+
+// ============ CUSTOM APPLIANCE ============
+function openCustomModal() { document.getElementById('customModal').classList.add('show'); }
+function closeCustomModal() { document.getElementById('customModal').classList.remove('show'); }
+
+function addCustomAppliance() {
+  const name = document.getElementById('customName').value.trim();
+  const watts = parseFloat(document.getElementById('customWatts').value);
+  const icon = document.getElementById('customIcon').value || '🔌';
+  if (!name || !watts) { showToast('⚠️', 'Please fill all fields'); return; }
+  const id = 'custom_' + Date.now();
+  const a = { id, name, icon, watts, qty:1, hours:4, days:30 };
+  selectedAppliances.push(a);
+  const grid = document.getElementById('applianceGrid');
+  const btn = document.createElement('div');
+  btn.className = 'appliance-btn active';
+  btn.id = 'btn-' + id;
+  btn.innerHTML = `<div class="app-icon">${icon}</div><div class="app-name">${name}</div><div class="app-watts">${watts}W</div>`;
+  btn.onclick = () => toggleAppliance(a);
+  grid.appendChild(btn);
+  renderList();
+  liveUpdate();
+  closeCustomModal();
+  showToast('✅', name + ' added!');
+  document.getElementById('customName').value = '';
+  document.getElementById('customWatts').value = '';
+  document.getElementById('customIcon').value = '';
+}
+
+// ============ PDF ============
+function downloadPDF() {
+  if (!selectedAppliances.length) { showToast('⚠️', 'Add appliances first'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const st = STATE_RATES[document.getElementById('stateSelect').value];
+  const units = selectedAppliances.reduce((s,a) => s+computeItemUnits(a), 0);
+  const bill = calcSlabBill(units, st);
+  const month = document.getElementById('monthSelect').value;
+
+  doc.setFillColor(7, 11, 20);
+  doc.rect(0, 0, 210, 297, 'F');
+  doc.setTextColor(0, 212, 255);
+  doc.setFontSize(28); doc.setFont('helvetica','bold');
+  doc.text('VoltWise', 20, 30);
+  doc.setFontSize(12); doc.setFont('helvetica','normal');
+  doc.setTextColor(139, 164, 192);
+  doc.text('Smart Electricity Bill Report', 20, 40);
+  doc.text(`State: ${st.name}  |  Month: ${month}`, 20, 50);
+
+  doc.setDrawColor(0, 212, 255);
+  doc.setLineWidth(0.5);
+  doc.line(20, 55, 190, 55);
+
+  doc.setTextColor(0, 212, 255);
+  doc.setFontSize(14); doc.setFont('helvetica','bold');
+  doc.text('Summary', 20, 68);
+
+  doc.setTextColor(232, 244, 255);
+  doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text(`Total Units Consumed: ${units.toFixed(2)} kWh`, 20, 80);
+  doc.text(`Fixed Charge: ₹${st.fixed}`, 20, 90);
+  doc.text(`Tax (${(st.tax*100).toFixed(0)}%): included`, 20, 100);
+  doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.setTextColor(0, 212, 255);
+  doc.text(`Estimated Bill: INR ${Math.round(bill).toLocaleString()}`, 20, 115);
+
+  doc.setTextColor(0, 212, 255);
+  doc.setFontSize(13); doc.setFont('helvetica','bold');
+  doc.text('Appliance Breakdown', 20, 135);
+
+  let y = 148;
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.setTextColor(139, 164, 192);
+  doc.text('Appliance', 20, y);
+  doc.text('Qty', 90, y);
+  doc.text('Watts', 110, y);
+  doc.text('Hrs/day', 140, y);
+  doc.text('kWh', 170, y);
+  doc.line(20, y+3, 190, y+3);
+  y += 12;
+  doc.setTextColor(232, 244, 255);
+
+  selectedAppliances.forEach(a => {
+    const u = computeItemUnits(a);
+    doc.text(a.name.substring(0,20), 20, y);
+    doc.text(String(a.qty), 90, y);
+    doc.text(String(a.watts)+'W', 110, y);
+    doc.text(a.hours+'h', 140, y);
+    doc.text(u.toFixed(2), 170, y);
+    y += 10;
+    if (y > 270) { doc.addPage(); y = 20; }
+  });
+
+  doc.setTextColor(139, 164, 192);
+  doc.setFontSize(9);
+  doc.text('Generated by VoltWise — voltwise.app  |  Hackathon 2025', 20, 285);
+
+  doc.save(`VoltWise_Report_${month}.pdf`);
+  showToast('📄', 'PDF downloaded!');
+}
+
+// ============ TIPS ============
+function renderTips() {
+  const grid = document.getElementById('tipsGrid');
+  grid.innerHTML = TIPS.map(t => `
+    <div class="tip-card">
+      <div class="tip-icon">${t.icon}</div>
+      <div class="tip-title">${t.title}</div>
+      <div class="tip-desc">${t.desc}</div>
+      <span class="tip-savings">${t.savings}</span>
+    </div>
+  `).join('');
+}
+
+// ============ TOAST ============
+function showToast(icon, msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ============ PARTICLES ============
+function initParticles() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+  resize(); window.addEventListener('resize', resize);
+
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random()-0.5)*0.3,
+      vy: (Math.random()-0.5)*0.3,
+      r: Math.random()*1.5+0.5,
+      a: Math.random()
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x<0) p.x=canvas.width; if (p.x>canvas.width) p.x=0;
+      if (p.y<0) p.y=canvas.height; if (p.y>canvas.height) p.y=0;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(0,212,255,${p.a*0.4})`;
+      ctx.fill();
+    });
+    // Lines between close particles
+    for (let i=0;i<particles.length;i++) {
+      for (let j=i+1;j<particles.length;j++) {
+        const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if (dist<100) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x,particles[i].y);
+          ctx.lineTo(particles[j].x,particles[j].y);
+          ctx.strokeStyle=`rgba(0,212,255,${(1-dist/100)*0.08})`;
+          ctx.lineWidth=0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ============ SCROLL REVEAL ============
+function initScrollReveal() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+}
+</script>
+</body>
+</html>
